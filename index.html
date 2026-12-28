@@ -27,6 +27,9 @@ body { min-height: 100vh; min-height: 100svh; }
 button, a { -webkit-tap-highlight-color: transparent; }
 .button, .icon-button, .envelope-button, .promise-card, .polaroid { touch-action: manipulation; }
 @media (max-width: 760px) {
+  /* Pusatkan item pada baris terakhir galeri, termasuk browser ponsel dengan viewport lebar. */
+  .gallery-grid { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 17px; }
+  .gallery-grid > .polaroid { flex: 0 0 calc((100% - 34px) / 3); width: calc((100% - 34px) / 3); max-width: none; }
   .screen { min-height: 100vh; min-height: 100svh; }
   .topbar { gap: 12px; }
   .top-actions { flex: 0 0 auto; }
