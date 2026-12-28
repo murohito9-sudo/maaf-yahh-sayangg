@@ -20,6 +20,55 @@
 .envelope-button.open .envelope-flap{transform:rotateX(90deg);opacity:0}
 .envelope-flap{transition:transform .65s,opacity .65s}
 
+
+/* Penyempurnaan responsif untuk ponsel dan layar sentuh */
+html { min-height: 100%; }
+body { min-height: 100vh; min-height: 100svh; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.button, .icon-button, .envelope-button, .promise-card, .polaroid { touch-action: manipulation; }
+@media (max-width: 760px) {
+  .screen { min-height: 100vh; min-height: 100svh; }
+  .topbar { gap: 12px; }
+  .top-actions { flex: 0 0 auto; }
+  .icon-button { min-height: 42px; }
+  .page-inner { width: 100%; }
+  .apology-layout { margin-inline: auto; }
+  .question-page { min-height: calc(100svh - 125px); }
+  .answer-buttons .button { min-height: 46px; }
+  .custom-reply textarea { font-size: 16px; }
+}
+@media (max-width: 540px) {
+  .welcome-screen { min-height: 100svh; padding: max(18px, env(safe-area-inset-top)) 15px max(22px, env(safe-area-inset-bottom)); }
+  .welcome-content { width: 100%; max-width: 520px; }
+  .topbar { align-items: center; flex-wrap: wrap; width: calc(100% - 28px); }
+  .brand { font-size: 10px; }
+  .top-actions { margin-left: auto; gap: 7px; }
+  .icon-button { padding: 9px 11px; font-size: 11px; }
+  .progress-wrap { width: calc(100% - 32px); }
+  .page { padding: 22px 15px max(30px, env(safe-area-inset-bottom)); }
+  .section-kicker { letter-spacing: .12em; line-height: 1.5; }
+  .apology-card, .question-card { border-radius: 22px; }
+  .apology-card h2, .section-heading h2 { font-size: clamp(32px, 9vw, 43px); }
+  .message-copy { font-size: 14px; line-height: 1.8; }
+  .promise-grid { grid-template-columns: 1fr; }
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-frame { height: clamp(120px, 42vw, 175px); }
+  .question-page { min-height: auto; }
+  .question-card { width: 100%; padding: 30px 17px; }
+  .answer-buttons { gap: 12px; }
+  .answer-buttons .button { white-space: normal; line-height: 1.45; }
+  .custom-reply { width: 100%; }
+  .custom-reply .button { width: 100%; }
+  .envelope-button { max-width: 300px; }
+}
+@media (max-width: 360px) {
+  .brand { letter-spacing: .06em; font-size: 9px; }
+  .icon-button { padding: 8px 9px; }
+  .top-actions { gap: 5px; }
+  .page { padding-inline: 12px; }
+  .gallery-grid { gap: 10px; }
+}
+
 </style>
 </head>
 <body>
@@ -250,45 +299,45 @@ function playMusic() {
   bgMusic.volume = 0.7;
   const attempt = bgMusic.play();
   if (attempt && attempt.then) {
-    attempt.then(() => setMusicUI(true)).catch(() => setMusicUI(false));
+    attempt.then(() => { autoplayNeedsGesture = false; setMusicUI(true); }).catch(() => { setMusicUI(false); });
   } else {
     setMusicUI(!bgMusic.paused);
   }
 }
 
 function pauseMusic() {
+  autoplayNeedsGesture = false;
   bgMusic.pause();
   setMusicUI(false);
 }
 
-// Autoplay saat halaman dibuka. Browser bisa memblokir suara tanpa interaksi:
-// kalau begitu, musik mulai otomatis pada sentuhan/klik pertama pengunjung.
+// Coba autoplay bersuara saat halaman dibuka. Browser ponsel sering mewajibkan
+// satu interaksi pengguna; jika diblokir, mulai musik pada klik pertama di halaman.
+let autoplayNeedsGesture = false;
 function startMusicOnEntry() {
   bgMusic.muted = false;
+  bgMusic.volume = 0.7;
   const attempt = bgMusic.play();
-  if (!attempt || !attempt.then) { setMusicUI(!bgMusic.paused); return; }
+  if (!attempt || !attempt.then) {
+    setMusicUI(!bgMusic.paused);
+    autoplayNeedsGesture = bgMusic.paused;
+    return;
+  }
   attempt.then(() => {
+    autoplayNeedsGesture = false;
     setMusicUI(true);
   }).catch(() => {
-    // coba autoplay senyap supaya lagu sudah berjalan, lalu bunyikan di interaksi pertama
-    bgMusic.muted = true;
-    const silent = bgMusic.play();
-    const unmute = () => {
-      bgMusic.muted = false;
-      bgMusic.volume = 0.7;
-      setMusicUI(!bgMusic.paused);
-      if (bgMusic.paused) playMusic();
-      removeListeners();
-    };
-    const removeListeners = () => ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(type => document.removeEventListener(type, unmute, true));
-    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(type => document.addEventListener(type, unmute, true));
-    if (silent && silent.catch) silent.catch(() => {
-      removeListeners();
-      setMusicUI(false);
-      ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(type => document.addEventListener(type, () => playMusic(), { once: true, capture: true }));
-    });
+    autoplayNeedsGesture = true;
+    setMusicUI(false);
   });
 }
+
+// Handler bubble berjalan setelah kontrol musik; klik pada tombol musik sendiri
+// ditangani oleh tombol agar tidak langsung ter-pause lagi.
+document.addEventListener('click', event => {
+  if (!autoplayNeedsGesture || event.target.closest('#musicToggle')) return;
+  playMusic();
+});
 
 musicButton.addEventListener('click', () => {
   if (bgMusic.paused) playMusic();
