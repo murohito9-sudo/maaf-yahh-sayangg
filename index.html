@@ -38,6 +38,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .custom-reply textarea { font-size: 16px; }
 }
 @media (max-width: 540px) {
+  /* Baris terakhir galeri (dua foto) otomatis rata tengah. */
+  .gallery-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; }
+  .gallery-grid .polaroid { flex: 0 1 calc((100% - 26px) / 3); min-width: 0; }
+  .gallery-grid .photo-frame { height: clamp(120px, 42vw, 175px); }
   .welcome-screen { min-height: 100svh; padding: max(18px, env(safe-area-inset-top)) 15px max(22px, env(safe-area-inset-bottom)); }
   .welcome-content { width: 100%; max-width: 520px; }
   .topbar { align-items: center; flex-wrap: wrap; width: calc(100% - 28px); }
